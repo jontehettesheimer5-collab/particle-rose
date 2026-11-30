@@ -1,0 +1,27 @@
+name: IPA Workbench
+on:
+  push:
+    branches: ['ipa-workbench/**']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install XcodeGen
+        run: brew list xcodegen || brew install xcodegen
+      - name: Build unsigned iOS app
+        run: python3 .ipa-workbench/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-ipa
+          path: .ipa-workbench/output/*.ipa
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-diagnostics
+          path: .ipa-workbench/build.log
+          if-no-files-found: ignore
