@@ -6,7 +6,7 @@ if(process.getuid?.()!==0)throw new Error('Supervisor must initialize the volume
 for(const name of ['APP_AUTH_SECRET','APP_LOGIN_PASSWORD','CINDER_WORKER_TOKEN'])if(!process.env[name]||process.env[name].length<(name==='APP_LOGIN_PASSWORD'?12:32))throw new Error('Configure '+name+' before starting.');
 await mkdir('/data',{recursive:true});await chmod('/data',0o711);
 for(const [folder,uid] of [['app',2000],['project',1001],['agent-state',1001]]){
- await mkdir('/data/'+folder,{recursive:true});await chown('/data/'+folder,uid,uid);await chmod('/data/'+folder,0o700);
+ await mkdir('/data/'+folder,{recursive:true});await chown('/data/'+folder,0,0);await chmod('/data/'+folder,0o700);await chown('/data/'+folder,uid,uid);
 }
 const base={PATH:process.env.PATH,NODE_ENV:'production',NEXT_TELEMETRY_DISABLED:'1'};
 const children=[];let stopping=false;
