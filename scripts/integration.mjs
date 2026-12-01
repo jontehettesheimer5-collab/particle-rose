@@ -387,6 +387,11 @@ try {
       await page
         .getByRole("button", { name: "Collapse sidebar", exact: true })
         .click();
+      assert.equal(
+        await page.locator(".sidebar").isVisible(),
+        false,
+        "Collapsed sidebar must be hidden",
+      );
       await page.setViewportSize({ width: 390, height: 844 });
       await page.screenshot({
         path: ".runtime/cinder-mobile.png",

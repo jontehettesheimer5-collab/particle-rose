@@ -1411,3 +1411,7 @@ label > input {
     scroll-behavior: auto !important;
   }
 }
+
+.sidebar-hidden .sidebar {
+  display: none;
+}

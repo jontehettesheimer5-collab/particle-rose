@@ -28,6 +28,16 @@ function Tool({ part }: { part: ContentPart }) {
     </details>
   );
 }
+function usage(value: unknown) {
+  const v = value as { input?: number; output?: number };
+  const format = new Intl.NumberFormat(undefined, { notation: "compact" });
+  return typeof v?.input === "number" && typeof v?.output === "number"
+    ? format.format(v.input) +
+        " input · " +
+        format.format(v.output) +
+        " output tokens"
+    : "";
+}
 export function ChatMessage({ message }: { message: Message }) {
   if (!["user", "assistant", "shell"].includes(message.type)) return null;
   return (
@@ -97,7 +107,7 @@ export function ChatMessage({ message }: { message: Message }) {
         </div>
       )}
       {!!message.tokens && (
-        <small className="usage">Usage {text(message.tokens)}</small>
+        <small className="usage">{usage(message.tokens)}</small>
       )}
     </article>
   );
