@@ -18,6 +18,8 @@ A private, single-user coding workspace with an independent, warm minimal interf
 
 Official documentation says **free-tier chat models require OpenCode; other clients must use paid models or Go**. Cinder therefore runs the unmodified official OpenCode coding agent and calls its documented server API. It does **not** call free inference endpoints directly, impersonate another client, forge headers or bypass verification. The server API is documented for clients, but this alone is not a blanket legal permission for every hosted/resold service. Before enabling a deployment, its owner must review the current terms and, where unclear, obtain clarification from OpenCode. Until then leave `OPENCODE_FREE_TERMS_VERIFIED=false`; Cinder blocks model use and explains why. This flag records an operator review; it does not grant provider permission.
 
+The current [hosted-service terms](https://opencode.ai/legal/terms-of-service), effective 2026-11-25, limit use to your own internal purposes and require OpenCode's written approval before making hosted services or credentials available to third parties. The self-hosted open-source agent has its own license, but that does not remove conditions on OpenCode-hosted inference. This deployment is therefore a private, authenticated single-owner workspace. Do not turn it into a public AI service, resell free inference or share its login without the required provider permission. Account eligibility and model-provider terms still apply.
+
 Sources checked 2026-12-01:
 
 - [Official repository](https://github.com/anomalyco/opencode), inspected revision `82fba138b072613a7e450a4407a8eb5ee9baf2cb`.

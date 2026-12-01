@@ -66,6 +66,8 @@ Setze die echte Adresse ein, ohne `/` am Ende, und deploye erneut. Für **agent 
 
 OpenCode schreibt, dass Gratis-Chatmodelle OpenCode voraussetzen. Cinder verwendet deshalb den echten, unveränderten OpenCode-Agenten und dessen Server-API. Es greift nicht direkt mit einem nachgeahmten Client auf die Gratis-Inferenz zu.
 
+Die [aktuellen OpenCode-Nutzungsbedingungen](https://opencode.ai/legal/terms-of-service) beschränken den gehosteten Dienst auf die eigene interne Nutzung. Für die Bereitstellung an Dritte verlangen sie eine schriftliche Freigabe. Unser Aufbau bleibt deshalb ein privater Workspace mit einem Benutzer, kein öffentliches Gratis-KI-Angebot.
+
 Lies die [aktuellen Bedingungen und Modellhinweise](https://opencode.ai/docs/console/models/). Wenn die Zulässigkeit deines eigenen gehosteten Frontends unklar ist, kläre sie bei OpenCode. Erst nach dieser Prüfung setzt du bei `web`:
 
 ```text
