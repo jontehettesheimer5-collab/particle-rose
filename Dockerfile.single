@@ -1,0 +1,26 @@
+FROM node:24-bookworm-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY scripts ./scripts
+RUN npm ci
+COPY . .
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN npm run build
+
+FROM node:24-bookworm-slim AS agent
+WORKDIR /agent
+RUN npm install @opencode/cli@2.4.3 && node node_modules/@opencode/cli/postinstall.mjs
+
+FROM node:24-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends git ripgrep python3 curl ca-certificates make g++ util-linux && rm -rf /var/lib/apt/lists/* && groupadd -g 1001 agent && useradd -u 1001 -g agent agent && groupadd -g 2000 web && useradd -u 2000 -g web web
+WORKDIR /app
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
+COPY --from=build /app/public ./public
+COPY --from=agent /agent /agent
+COPY worker/*.mjs ./worker/
+COPY scripts/single-start.mjs ./single-start.mjs
+RUN chmod -R go-w /app /agent && mkdir -p /data
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000
+EXPOSE 3000
+CMD ["node","single-start.mjs"]

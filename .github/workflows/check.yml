@@ -51,3 +51,19 @@ jobs:
       - name: Stop disposable containers
         if: always()
         run: docker compose --env-file .runtime/docker.env down -v || true
+
+  single-container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f Dockerfile.single -t cinder-single .
+      - name: Test constrained single-user deployment
+        run: |
+          docker run -d --name cinder-single --memory=512m --cpus=1 --pids-limit=256 --cap-drop=ALL --cap-add=SETUID --cap-add=SETGID --cap-add=CHOWN --security-opt=no-new-privileges -e APP_AUTH_SECRET=$(openssl rand -hex 32) -e APP_LOGIN_PASSWORD=$(openssl rand -hex 24) -e CINDER_WORKER_TOKEN=$(openssl rand -hex 32) -e APP_ORIGIN=http://localhost:3000 -v cinder-single-data:/data cinder-single
+          docker exec -i cinder-single node --input-type=module < scripts/single-check.mjs
+          docker restart cinder-single
+          docker exec -i cinder-single node --input-type=module < scripts/single-check.mjs
+      - name: Container diagnostics
+        if: always()
+        run: docker logs cinder-single || true

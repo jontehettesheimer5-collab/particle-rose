@@ -155,3 +155,9 @@ The gateway initializes a Git repository when a workspace has none, because Open
 | Worker stops                             | Check RAM/process limits, configured project disk quota, actual volume usage and deployment logs.                                                                                 |
 
 The frontend is independently branded. OpenCode and model names belong to their respective owners; this project is not endorsed by Anthropic, OpenCode or Railway.
+
+## Optional single-service deployment
+
+`Dockerfile.single` and `railway.single.json` support a private, single-project service with one volume mounted at `/data`. This is a different isolation arrangement from the default two-container architecture: the container contains both services. The agent runs as UID 1001, Next.js as UID 2000, and a root supervisor/gateway initializes separate mode-0700 data directories. Agent processes receive no web/gateway secrets and cannot read the app database or change application code. Only port 3000 should be public. Never use this mode for multiple users or projects. Shared-container Unix permissions are defense in depth, not VM isolation.
+
+Set `APP_AUTH_SECRET`, `APP_LOGIN_PASSWORD`, `CINDER_WORKER_TOKEN`, `APP_ORIGIN` and, after the documented terms review, `OPENCODE_FREE_TERMS_VERIFIED`. The supervisor configures all internal addresses. The project limit is 256 MB to reserve space within a 500-MB volume for agent state and metadata. One 0.5-GB service has limited memory: small projects may work, while package installs or large builds can run out of memory. It is not unlimited hosting. CI tests login, persistence across restart, UID/credential separation and file access under a 512-MB container limit. Do not mount the volume at `/app` or run project code as root.
