@@ -1,0 +1,11 @@
+node_modules/
+.next/
+public/monaco/
+.env*
+!.env.example
+data/
+.runtime/
+*.tgz
+*.tsbuildinfo
+
+openapi.reference.json

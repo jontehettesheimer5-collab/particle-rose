@@ -1,0 +1,36 @@
+services:
+  app:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      APP_AUTH_SECRET: ${APP_AUTH_SECRET:?Set APP_AUTH_SECRET}
+      APP_LOGIN_PASSWORD: ${APP_LOGIN_PASSWORD:?Set APP_LOGIN_PASSWORD}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+      OPENCODE_SERVER_URL: http://agent:4097
+      OPENCODE_CONNECTION_KIND: gateway
+      OPENCODE_SERVER_PASSWORD: ${CINDER_WORKER_TOKEN:?Set CINDER_WORKER_TOKEN}
+      OPENCODE_PROJECT_DIRECTORY: /workspace
+      OPENCODE_FREE_TERMS_VERIFIED: ${OPENCODE_FREE_TERMS_VERIFIED:-false}
+    volumes: [metadata:/data]
+    mem_limit: 1g
+    cpus: 1
+    pids_limit: 128
+    depends_on: [agent]
+  agent:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    environment:
+      CINDER_WORKER_TOKEN: ${CINDER_WORKER_TOKEN:?Set CINDER_WORKER_TOKEN}
+    volumes: [project:/workspace, agentstate:/agent-state]
+    expose: ["4097"]
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 256
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, CHOWN]
+volumes:
+  metadata:
+  project:
+  agentstate:

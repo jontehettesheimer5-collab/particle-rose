@@ -1,0 +1,8 @@
+node_modules
+.next
+.git
+.runtime
+data
+.env*
+public/monaco
+*.tgz
