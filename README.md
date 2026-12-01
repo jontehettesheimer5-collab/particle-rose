@@ -27,6 +27,8 @@ Sources checked 2026-12-01:
 
 The OpenCode API is experimental. This project pins the official npm package `@opencode/cli` to **2.4.3**; it uses the v2 `/api/...` API, not old v1 examples. Re-test integration before updating. DeepSeek V4.1 Flash is prioritized only if present and eligible in the server's live catalog. No model identifiers are hardcoded.
 
+For a short German Railway guide, read [START-DE.md](START-DE.md).
+
 ## Quick local setup
 
 Use Node.js 24 and Docker Compose. This is a server application; the iPhone/iPad uses its website. Building the server does not require a Mac.
@@ -128,7 +130,11 @@ RUN_FREE_MODEL_TEST=1 npm run test:integration
 
 Unit tests check strict free eligibility (including paid tiers/cache), path traversal/protected files, Plan mode restrictions, credential redaction, signed authentication and origin checks. Integration tests start the **actual pinned OpenCode binary and production Next server**, discover real models and test login, ownership, native sessions, Plan/Build, file writes/uploads, symlink rejection, approved shell output and session deletion. The optional model check requires an actual assistant response and a text delta over SSE. A network restriction is reported as **BLOCKED**, not a successful model response.
 
-Verification in the implementation environment: TypeScript and production build pass; policy/auth tests pass; actual model discovery returned 11 eligible models including DeepSeek V4.1 Flash Free; real session/file/command workflows pass. External provider inference could not complete because this environment returned DNS `EAI_AGAIN opencode.ai`. Therefore a successful DeepSeek answer and text-token streaming are **not yet verified here**. The code forwards actual native events; no answer is substituted. Local browser rendering is also unverified: the installed Chromium launcher has no browser binary and the browser download is blocked. The GitHub workflow includes desktop/mobile/Monaco browser checks and screenshot artifacts. Docker/Railway deployment cannot be verified without Docker/Railway access and a configured deployment. Perform the optional integration check and a real coding task after deploying before relying on this for important work.
+Verification: TypeScript, unit tests and the production build pass locally and in GitHub Actions. The actual catalog returned 10–11 eligible models in different environments, including DeepSeek V4.1 Flash Free. Local inference was blocked by this environment's DNS (`EAI_AGAIN opencode.ai`); **GitHub Actions successfully received `CINDER_OK` from the real free DeepSeek model and verified its text deltas over authenticated SSE**. Desktop/mobile browser checks, session navigation and the locally served Monaco editor also pass there.
+
+Both Docker images build successfully in CI. Production container smoke checks verify UID 1001 execution, mounted SQLite storage, actual agent shell execution without app/gateway secrets, denial of root process environment access, file helper operations and project volume persistence after worker restart. This is validation of these specific controls, not a general security audit. Railway account deployment itself is not yet verified.
+
+The gateway initializes a Git repository when a workspace has none, because OpenCode's native snapshots/diffs require a Git-backed location; existing repositories are preserved. An optional `RUN_AGENT_WRITE_TEST=1` integration check asks the actual agent to create a specific test file, approves only that file's native edit request and validates the real file diff. CI runs this alongside the free response test. Inspect the [latest workflow results](https://github.com/jontehettesheimer5-collab/particle-rose/actions?query=branch%3Acinder-code) rather than assuming any future provider request is guaranteed to work.
 
 ## Troubleshooting
 

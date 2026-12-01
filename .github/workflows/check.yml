@@ -25,9 +25,11 @@ jobs:
         env:
           RUN_BROWSER_TEST: "1"
           RUN_FREE_MODEL_TEST: "1"
+          RUN_AGENT_WRITE_TEST: "1"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          include-hidden-files: true
           name: cinder-ui-screenshots
           path: .runtime/cinder-*.png
       - run: docker build -t cinder-web .

@@ -3,7 +3,7 @@
 import http from "node:http";
 import { spawn } from "node:child_process";
 import { timingSafeEqual, randomBytes } from "node:crypto";
-import { mkdir, writeFile, chown } from "node:fs/promises";
+import { mkdir, writeFile, chown, lstat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 const root = process.env.WORKSPACE_ROOT || "/workspace";
@@ -70,6 +70,26 @@ const env = {
   OPENCODE_CONFIG: configPath,
   TERM: "xterm-256color",
 };
+// OpenCode snapshots/diffs require a Git-backed location. Preserve existing repos.
+try {
+  await lstat(path.join(root, ".git"));
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+  await new Promise((resolve, reject) => {
+    const git = spawn("git", ["init", "--initial-branch=main", "."], {
+      cwd: root,
+      env,
+      stdio: ["ignore", "ignore", "ignore"],
+      ...(production ? { uid: 1001, gid: 1001 } : {}),
+    });
+    git.on("error", reject);
+    git.on("close", (code) =>
+      code === 0
+        ? resolve()
+        : reject(new Error("Could not initialize project Git snapshots.")),
+    );
+  });
+}
 const child = spawn(
   process.env.OPENCODE_BINARY || "/app/node_modules/.bin/opencode",
   ["serve", "--hostname", "127.0.0.1", "--port", "4096"],

@@ -273,6 +273,68 @@ try {
     console.log(
       "NOT RUN model inference. RUN_FREE_MODEL_TEST=1 enables one real free-model request.",
     );
+  if (process.env.RUN_AGENT_WRITE_TEST === "1") {
+    const sent = await api(base + "/prompt", "POST", {
+      text: "Create a new file named agent-proof.txt containing exactly CINDER_AGENT_OK followed by a newline. Use the native edit/write tool. Do not execute shell commands or install dependencies. Stop after creating that one file.",
+      model: models[0].id,
+    });
+    assert.equal(sent.r.status, 200, JSON.stringify(sent.data));
+    let approved = 0,
+      written = false,
+      finished = false;
+    for (let i = 0; i < 140; i++) {
+      await new Promise((r) => setTimeout(r, 700));
+      const state = await api(base);
+      for (const ask of state.data.permissions) {
+        const allowed =
+          ["edit", "write", "apply_patch"].includes(ask.action) &&
+          ask.resources.every((resource) =>
+            resource.includes("agent-proof.txt"),
+          );
+        await api(base + "/permission", "POST", {
+          id: ask.id,
+          decision: allowed ? "once" : "reject",
+        });
+        assert.ok(
+          allowed,
+          "Unexpected agent action refused: " +
+            ask.action +
+            " " +
+            JSON.stringify(ask.resources),
+        );
+        assert.ok(++approved <= 5, "Agent exceeded expected approval count");
+      }
+      const file = await fetch(
+        origin + "/api/" + base + "/files?path=agent-proof.txt",
+        { headers: { cookie } },
+      );
+      if (file.ok) written = (await file.text()).trim() === "CINDER_AGENT_OK";
+      const time = state.data.info?.time;
+      finished = !!time?.idle && time.idle >= time.busy;
+      if (written && finished) break;
+      const last = state.data.messages
+        .filter((m) => m.type === "assistant")
+        .at(-1);
+      if (last?.error) throw new Error(JSON.stringify(last.error));
+    }
+    assert.ok(approved > 0, "Expected a real native permission request");
+    assert.ok(
+      written && finished,
+      "Real agent did not finish writing the approved file",
+    );
+    const changes = await api(base + "/changes");
+    assert.ok(
+      changes.data.data.some(
+        (c) =>
+          c.file.endsWith("agent-proof.txt") &&
+          c.patch.includes("CINDER_AGENT_OK"),
+      ),
+      "Expected a real native file diff",
+    );
+    console.log(
+      "PASS real free-model coding task, native one-time permission approval, file creation and actual diff",
+    );
+  }
   if (process.env.RUN_BROWSER_TEST === "1") {
     const { createRequire } = await import("node:module");
     const require = createRequire(import.meta.url);

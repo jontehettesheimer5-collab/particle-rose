@@ -1,5 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
+import { diffSides } from "@/lib/diff";
 const DiffEditor = dynamic(
   () => import("@monaco-editor/react").then((m) => m.DiffEditor),
   { ssr: false },
@@ -13,25 +14,7 @@ export type Change = {
   more?: boolean;
 };
 export function Diff({ change, theme }: { change: Change; theme: string }) {
-  const before: string[] = [],
-    after: string[] = [];
-  for (const line of change.patch.split("\n")) {
-    if (
-      line.startsWith("---") ||
-      line.startsWith("+++") ||
-      line.startsWith("@@") ||
-      line.startsWith("diff ") ||
-      line.startsWith("index ") ||
-      line.startsWith("\\")
-    )
-      continue;
-    if (line.startsWith("-")) before.push(line.slice(1));
-    else if (line.startsWith("+")) after.push(line.slice(1));
-    else if (line.startsWith(" ")) {
-      before.push(line.slice(1));
-      after.push(line.slice(1));
-    }
-  }
+  const { before, after } = diffSides(change.patch);
   return (
     <div className="diff-view">
       <div className="file-toolbar">
@@ -46,8 +29,8 @@ export function Diff({ change, theme }: { change: Change; theme: string }) {
       <DiffEditor
         height="350px"
         theme={theme === "dark" ? "vs-dark" : "light"}
-        original={before.join("\n")}
-        modified={after.join("\n")}
+        original={before}
+        modified={after}
         options={{
           readOnly: true,
           renderSideBySide: true,
