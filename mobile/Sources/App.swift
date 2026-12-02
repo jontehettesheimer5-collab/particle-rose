@@ -18,15 +18,16 @@ struct RootView: View {
     @State private var password = ""
     @State private var search = ""
     @State private var settings = false
+    @State private var compactColumn: NavigationSplitViewColumn = .detail
     var body: some View {
         Group {
             if w.connected {
-                NavigationSplitView {
+                NavigationSplitView(preferredCompactColumn: $compactColumn) {
                     List {
-                        Button { w.newChat() } label: { Label("New coding session", systemImage: "square.and.pencil") }
+                        Button { w.newChat(); compactColumn = .detail } label: { Label("New coding session", systemImage: "square.and.pencil") }
                         Section("Sessions") {
                             ForEach(w.sessions.filter { search.isEmpty || $0["title"].string.localizedCaseInsensitiveContains(search) }) { item in
-                                Button { Task { await w.open(item) } } label: {
+                                Button { compactColumn = .detail; Task { await w.open(item) } } label: {
                                     VStack(alignment: .leading, spacing: 5) {
                                         Text(item["title"].string).lineLimit(1).foregroundStyle(.primary)
                                         Text(item["mode"].string.capitalized).font(.caption).foregroundStyle(.secondary)
