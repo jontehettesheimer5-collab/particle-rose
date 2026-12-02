@@ -1,0 +1,38 @@
+name: Build 32e4 code IPA
+on:
+  push:
+    branches: [cinder-code]
+    paths: ['mobile/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install project generator
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        working-directory: mobile
+        run: xcodegen generate
+      - name: Compile real iPhone and iPad app
+        working-directory: mobile
+        run: |
+          xcodebuild -project Code32e4.xcodeproj -scheme Code32e4 -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Package unsigned IPA
+        working-directory: mobile
+        run: |
+          mkdir -p dist/Payload
+          cp -R build/Build/Products/Release-iphoneos/Code32e4.app dist/Payload/
+          cd dist
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload 32e4-code-unsigned.ipa
+          shasum -a 256 32e4-code-unsigned.ipa > SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 32e4-code-unsigned-IPA
+          path: |
+            mobile/dist/32e4-code-unsigned.ipa
+            mobile/dist/SHA256.txt
+          retention-days: 30
