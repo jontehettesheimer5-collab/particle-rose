@@ -525,7 +525,7 @@ export default function Workspace() {
     return (
       <div className="boot">
         <Flame />
-        <span>Opening Cinder…</span>
+        <span>Opening 32e4 code…</span>
       </div>
     );
   if (!auth)
@@ -533,7 +533,7 @@ export default function Workspace() {
       <main className="login-page">
         <div className="login-brand">
           <Flame size={28} />
-          <strong>Cinder</strong>
+          <strong>32e4 code</strong>
         </div>
         <form onSubmit={login} className="login-card">
           <span className="eyebrow">YOUR PRIVATE CODING WORKSPACE</span>
@@ -595,7 +595,7 @@ export default function Workspace() {
       <aside className="sidebar">
         <div className="brand">
           <Flame size={25} />
-          <strong>Cinder</strong>
+          <strong>32e4 code</strong>
           <Button
             variant="ghost"
             size="icon"

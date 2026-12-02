@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 export const metadata: Metadata = {
-  title: "Cinder — a focused coding workspace",
+  title: "32e4 code — a focused coding workspace",
   description:
     "A private coding workspace powered by the real OpenCode agent. Plan, build and review with verified free models.",
 };

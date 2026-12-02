@@ -53,7 +53,7 @@ export function ChatMessage({ message }: { message: Message }) {
             ? "You"
             : message.type === "shell"
               ? "Terminal"
-              : "Cinder"}
+              : "32e4 code"}
         </strong>
         <time>
           {new Date(message.time.created).toLocaleTimeString([], {
