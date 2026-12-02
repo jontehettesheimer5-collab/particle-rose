@@ -29,12 +29,6 @@ jobs:
           cd dist
           /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload 32e4-code-unsigned.ipa
           shasum -a 256 32e4-code-unsigned.ipa > SHA256.txt
-      - name: Build and launch iPhone and iPad simulator screens
-        working-directory: mobile
-        run: |
-          xcodebuild -project Code32e4.xcodeproj -scheme Code32e4 -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath simulator-build CODE_SIGNING_ALLOWED=NO build
-          codesign --force --sign - simulator-build/Build/Products/Release-iphonesimulator/Code32e4.app
-          python3 smoke.py
       - uses: actions/upload-artifact@v4
         with:
           name: 32e4-code-unsigned-IPA
@@ -42,6 +36,13 @@ jobs:
             mobile/dist/32e4-code-unsigned.ipa
             mobile/dist/SHA256.txt
           retention-days: 30
+      - name: Build and launch iPhone and iPad simulator screens
+        timeout-minutes: 8
+        working-directory: mobile
+        run: |
+          xcodebuild -project Code32e4.xcodeproj -scheme Code32e4 -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath simulator-build CODE_SIGNING_ALLOWED=NO build
+          codesign --force --sign - simulator-build/Build/Products/Release-iphonesimulator/Code32e4.app
+          python3 smoke.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
