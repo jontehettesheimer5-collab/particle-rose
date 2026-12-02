@@ -12,7 +12,7 @@ WORKDIR /agent
 RUN npm install @opencode/cli@2.4.3 && node node_modules/@opencode/cli/postinstall.mjs
 
 FROM node:24-bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends git ripgrep python3 curl ca-certificates make g++ util-linux && rm -rf /var/lib/apt/lists/* && groupadd -g 1001 agent && useradd -u 1001 -g agent agent && groupadd -g 2000 web && useradd -u 2000 -g web web
+RUN apt-get update && apt-get install -y --no-install-recommends git ripgrep python3 curl ca-certificates make g++ util-linux && rm -rf /var/lib/apt/lists/* && groupadd -g 61001 agent && useradd -u 61001 -g agent agent && groupadd -g 62000 web && useradd -u 62000 -g web web
 WORKDIR /app
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static

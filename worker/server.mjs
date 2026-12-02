@@ -14,13 +14,15 @@ if (!token || token.length < 32)
 await mkdir(root, { recursive: true });
 await mkdir(state, { recursive: true });
 const production = process.env.NODE_ENV === "production";
+const agentUid = Number(process.env.CINDER_AGENT_UID || 1001);
+if (!Number.isInteger(agentUid) || agentUid < 1000 || agentUid > 65534) throw new Error("Invalid agent UID");
 if (production && process.getuid?.() !== 0)
   throw new Error(
     "The gateway must start as root so its agent child can use a separate uid.",
   );
 if (production) {
-  await chown(root, 1001, 1001);
-  await chown(state, 1001, 1001);
+  await chown(root, agentUid, agentUid);
+  await chown(state, agentUid, agentUid);
 }
 const config = {
   update: "disable",
@@ -80,7 +82,7 @@ try {
       cwd: root,
       env,
       stdio: ["ignore", "ignore", "ignore"],
-      ...(production ? { uid: 1001, gid: 1001 } : {}),
+      ...(production ? { uid: agentUid, gid: agentUid } : {}),
     });
     git.on("error", reject);
     git.on("close", (code) =>
@@ -97,7 +99,7 @@ const child = spawn(
     cwd: root,
     env,
     stdio: ["ignore", "pipe", "pipe"],
-    ...(production ? { uid: 1001, gid: 1001 } : {}),
+    ...(production ? { uid: agentUid, gid: agentUid } : {}),
   },
 );
 let password = "",
@@ -131,7 +133,7 @@ async function files(method, relative, list, bytes) {
     {
       env: { WORKSPACE_ROOT: root },
       stdio: ["pipe", "pipe", "pipe"],
-      ...(production ? { uid: 1001, gid: 1001 } : {}),
+      ...(production ? { uid: agentUid, gid: agentUid } : {}),
     },
   );
   let output = [],
