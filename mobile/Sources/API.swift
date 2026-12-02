@@ -79,7 +79,7 @@ final class API {
         c.path = ""; c.query = nil; c.fragment = nil
         return c.string!
     }
-    init(address: String) throws {
+    init(address: String, configuration: URLSessionConfiguration? = nil) throws {
         guard var c = URLComponents(string: address.trimmingCharacters(in: .whitespacesAndNewlines)), c.scheme == "https", let host = c.host, !host.isEmpty, c.user == nil, c.password == nil, c.query == nil, c.fragment == nil else {
             throw ClientError.message("Enter your own server's HTTPS URL, without a username, query or fragment.")
         }
@@ -87,7 +87,7 @@ final class API {
         if !c.path.isEmpty { c.path = "/" + c.path }
         guard let url = c.url else { throw ClientError.message("Invalid server URL.") }
         base = url; token = Vault.read(url.absoluteString)
-        let config = URLSessionConfiguration.ephemeral
+        let config = configuration ?? URLSessionConfiguration.ephemeral
         config.httpShouldSetCookies = false; config.urlCache = nil
         config.timeoutIntervalForRequest = 60; config.timeoutIntervalForResource = 3600
         session = URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)

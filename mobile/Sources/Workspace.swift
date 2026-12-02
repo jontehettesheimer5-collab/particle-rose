@@ -31,6 +31,15 @@ import Combine
     private var generation = UUID()
     private var connectionGeneration = UUID()
     private var modelRefreshTask: Task<Void, Never>?
+    init() {
+        #if targetEnvironment(simulator)
+        // Layout-only CI capture. No agent response or progress is fabricated.
+        // This path is absent from the physical-device IPA.
+        if ProcessInfo.processInfo.environment["CI_LAYOUT_PREVIEW"] == "1" {
+            connected = true; address = ""; connectionState = "Layout preview"
+        }
+        #endif
+    }
     var sessionPath: String { "sessions/" + query(selected?.id ?? "") }
 
     func connect(password: String? = nil) async {

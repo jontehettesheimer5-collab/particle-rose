@@ -14,6 +14,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install project generator
         run: brew install xcodegen
+      - name: Check native connection recovery and free-only policy
+        working-directory: mobile
+        run: |
+          swiftc -parse-as-library -target "$(uname -m)-apple-macosx14.0" Sources/API.swift Sources/Workspace.swift Tests/ConnectionChecks.swift -o connection-checks
+          ./connection-checks
       - name: Generate Xcode project
         working-directory: mobile
         run: python3 prepare.py && xcodegen generate

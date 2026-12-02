@@ -48,3 +48,9 @@ Install Xcode and XcodeGen, then run `cd mobile && xcodegen generate`. Open `Cod
 - **Can’t install IPA:** build success is not a signing certificate. Sign with a valid certificate/profile compatible with your device.
 
 The workflow's compile result verifies Swift/Xcode compatibility. Remote login, free-model availability and coding actions additionally depend on each user's deployed backend; test those against your own server after signing.
+
+## Release 1.0.2
+
+Original app icon, custom Claude-style sidebar and serif welcome screen, restrained warm colors, bounded-width composer on iPad, inline retry errors, automatic cold-start recovery and model refresh. A deterministic native transport test verifies retry recovery and paid-model exclusion; it does not pretend to be a live agent test. Live server login, model discovery and an actual free DeepSeek response were checked separately.
+
+`mobile/VERSION` is the release version source. Before shipping each subsequent update, run `python3 mobile/bump-version.py` (or explicitly set the next major/minor/patch). CI embeds that version and an increasing GitHub run number as the build number. The app displays its embedded version in Settings and the sidebar. Run `python3 prepare.py` before XcodeGen to build the icon assets from the original brand image.
