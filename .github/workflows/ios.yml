@@ -16,11 +16,11 @@ jobs:
         run: brew install xcodegen
       - name: Generate Xcode project
         working-directory: mobile
-        run: xcodegen generate
+        run: python3 prepare.py && xcodegen generate
       - name: Compile real iPhone and iPad app
         working-directory: mobile
         run: |
-          xcodebuild -project Code32e4.xcodeproj -scheme Code32e4 -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -project Code32e4.xcodeproj -scheme Code32e4 -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO MARKETING_VERSION="$(cat VERSION)" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" build
       - name: Package unsigned IPA
         working-directory: mobile
         run: |
@@ -40,7 +40,7 @@ jobs:
         timeout-minutes: 8
         working-directory: mobile
         run: |
-          xcodebuild -project Code32e4.xcodeproj -scheme Code32e4 -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath simulator-build CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -project Code32e4.xcodeproj -scheme Code32e4 -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath simulator-build CODE_SIGNING_ALLOWED=NO MARKETING_VERSION="$(cat VERSION)" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" build
           codesign --force --sign - simulator-build/Build/Products/Release-iphonesimulator/Code32e4.app
           python3 smoke.py
       - uses: actions/upload-artifact@v4

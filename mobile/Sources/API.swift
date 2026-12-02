@@ -62,6 +62,15 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
 }
 
 final class API {
+    static func isTransient(_ error: Error) -> Bool {
+        if error is URLError { return true }
+        let text = error.localizedDescription.lowercased()
+        return ["fetch failed", "502", "503", "504", "loading", "starting", "timed out", "worker"].contains { text.contains($0) }
+    }
+    static func friendly(_ error: Error) -> String {
+        if isTransient(error) { return "Your server is waking up or OpenCode is not ready yet. Tap Retry. If this continues, check the OpenCode worker in your server's deployment logs." }
+        return error.localizedDescription
+    }
     let base: URL
     private let session: URLSession
     var token: String?

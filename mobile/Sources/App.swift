@@ -4,88 +4,15 @@ import PhotosUI
 
 @main struct Code32e4App: App {
     @StateObject private var workspace = Workspace()
-    var body: some Scene { WindowGroup { RootView().environmentObject(workspace).tint(Color.accent32) } }
+    var body: some Scene { WindowGroup { ShellView().environmentObject(workspace).tint(Color.accent32) } }
 }
 extension Color {
     static let accent32 = Color(red: 0.85, green: 0.47, blue: 0.34)
     static let warmBackground = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.098, green: 0.098, blue: 0.09, alpha: 1) : UIColor(red: 0.97, green: 0.96, blue: 0.93, alpha: 1) })
 }
 
-struct RootView: View {
-    @EnvironmentObject var w: Workspace
-    @Environment(\.scenePhase) private var phase
-    @AppStorage("appearance") private var appearance = "system"
-    @State private var password = ""
-    @State private var search = ""
-    @State private var settings = false
-    @State private var compactColumn: NavigationSplitViewColumn = .detail
-    var body: some View {
-        Group {
-            if w.connected {
-                NavigationSplitView(preferredCompactColumn: $compactColumn) {
-                    List {
-                        Button { w.newChat(); compactColumn = .detail } label: { Label("New coding session", systemImage: "square.and.pencil") }
-                        Section("Sessions") {
-                            ForEach(w.sessions.filter { search.isEmpty || $0["title"].string.localizedCaseInsensitiveContains(search) }) { item in
-                                Button { compactColumn = .detail; Task { await w.open(item) } } label: {
-                                    VStack(alignment: .leading, spacing: 5) {
-                                        Text(item["title"].string).lineLimit(1).foregroundStyle(.primary)
-                                        Text(item["mode"].string.capitalized).font(.caption).foregroundStyle(.secondary)
-                                    }.padding(.vertical, 4)
-                                }
-                            }
-                        }
-                        Section {
-                            Label(w.streamOnline ? "Live connection" : "Connected to your server", systemImage: "network")
-                                .font(.caption).foregroundStyle(.secondary)
-                            Button { settings = true } label: { Label("Settings", systemImage: "slider.horizontal.3") }
-                        }
-                    }
-                    .navigationTitle("32e4 code")
-                    .searchable(text: $search, prompt: "Search sessions")
-                    .refreshable { do { try await w.reloadSessions() } catch { w.error = error.localizedDescription } }
-                } detail: { ChatView() }
-                .sheet(isPresented: $settings) {
-                    NavigationStack {
-                        Form {
-                            Section("Your server") { Text(w.address).font(.footnote).textSelection(.enabled); Text("Each owner hosts their own 32e4-code server. The app does not supply hosting or unlimited AI usage.").font(.caption).foregroundStyle(.secondary) }
-                            Section("Appearance") { Picker("Theme", selection: $appearance) { Text("System").tag("system"); Text("Dark").tag("dark"); Text("Light").tag("light") } }
-                            Section("Models") { Button("Refresh free models") { Task { await w.reloadModels() } }; Text("Only models verified free by your server are available. No paid fallback.").font(.caption) }
-                            Button("Disconnect", role: .destructive) { Task { await w.disconnect(); settings = false } }
-                        }.navigationTitle("Settings").toolbar { Button("Done") { settings = false } }
-                    }
-                }
-            } else {
-                NavigationStack {
-                    VStack(alignment: .leading, spacing: 22) {
-                        Image(systemName: "terminal").font(.system(size: 36)).foregroundStyle(Color.accent32)
-                        Text("32e4 code").font(.largeTitle.bold())
-                        Text("Your server. Your workspace.").font(.title2).foregroundStyle(.secondary)
-                        Text("Connect to your self-hosted 32e4-code server with its HTTPS URL and workspace password.").foregroundStyle(.secondary)
-                        TextField("https://your-server.example", text: $w.address)
-                            .keyboardType(.URL).textContentType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-                            .padding().background(.quaternary, in: RoundedRectangle(cornerRadius: 14))
-                        SecureField("Workspace password", text: $password).textContentType(.password)
-                            .padding().background(.quaternary, in: RoundedRectangle(cornerRadius: 14))
-                        Button { Task { await w.connect(password: password); if w.connected { password = "" } } } label: {
-                            HStack { Spacer(); if w.loading { ProgressView() }; Text("Connect to server"); Spacer() }.padding(9)
-                        }.buttonStyle(.borderedProminent).disabled(w.loading || password.isEmpty || w.address.isEmpty)
-                        Text("Credentials stay in your device Keychain. Code runs on your server, not on this iPhone or iPad.").font(.caption).foregroundStyle(.secondary)
-                    }.padding(28).frame(maxWidth: 480).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.warmBackground)
-                }
-            }
-        }
-        .preferredColorScheme(appearance == "dark" ? .dark : appearance == "light" ? .light : nil)
-        .alert("32e4 code", isPresented: Binding(get: { !w.error.isEmpty }, set: { if !$0 { w.error = "" } })) { Button("OK") { w.error = "" } } message: { Text(w.error) }
-        .task { if !w.address.isEmpty { await w.connect() } }
-        .onChange(of: phase) { _, value in
-            if value == .active { w.resumeStream(); Task { await w.refresh(); await w.reloadModels() } }
-            else { w.pauseStream() }
-        }
-    }
-}
-
 struct ChatView: View {
+    var onToggleSidebar: () -> Void = {}
     @EnvironmentObject var w: Workspace
     @State private var importer = false
     @State private var photo: PhotosPickerItem?
@@ -93,6 +20,59 @@ struct ChatView: View {
     @FocusState private var promptFocused: Bool
     var body: some View {
         VStack(spacing: 0) {
+            HStack(spacing: 14) {
+                Button(action: onToggleSidebar) { Image(systemName: "sidebar.left").font(.system(size: 19, weight: .regular)) }.accessibilityLabel("Toggle sidebar")
+                Text(w.selected?["title"].string ?? "32e4 code").font(.system(size: 16, weight: .medium)).lineLimit(1)
+                Spacer()
+                if w.modelsLoading { ProgressView().controlSize(.small) }
+                Button { inspector = true } label: { Image(systemName: "folder").font(.system(size: 19)) }.disabled(w.selected == nil).accessibilityLabel("Open workspace files")
+                Button { w.newChat() } label: { Image(systemName: "square.and.pencil").font(.system(size: 19)) }.accessibilityLabel("New chat")
+            }.foregroundStyle(Color.ink32.opacity(0.8)).padding(.horizontal, 22).padding(.vertical, 16)
+            if w.messages.isEmpty {
+                ScrollView {
+                    VStack(spacing: 25) {
+                        Spacer(minLength: 65)
+                        BrandMark(size: 46)
+                        Text("What would you like to build?").font(.custom("Georgia", size: 36)).multilineTextAlignment(.center).lineSpacing(5).padding(.horizontal, 20)
+                        composer
+                        HStack(spacing: 8) {
+                            suggestion("Build an app", icon: "square.stack.3d.up", text: "Help me build an app. First inspect my project and suggest a plan.")
+                            suggestion("Fix a bug", icon: "ladybug", text: "Help me find and fix a bug in this project.")
+                            suggestion("Explore", icon: "folder", text: "Explore this project and explain its structure.")
+                        }.padding(.horizontal, 15)
+                        Text(w.modelsLoading ? w.connectionState : "Your ideas, your server.").font(.system(size: 12)).foregroundStyle(.secondary)
+                        Spacer(minLength: 55)
+                    }.frame(maxWidth: 740).padding(.top, 35).frame(maxWidth: .infinity)
+                }.scrollDismissesKeyboard(.interactively)
+            } else {
+                conversation
+                composer.frame(maxWidth: 780).frame(maxWidth: .infinity)
+            }
+            if !w.error.isEmpty { errorBanner }
+        }.background(Color.warmBackground)
+        .sheet(isPresented: $inspector) { NavigationStack { InspectorView().toolbar { Button("Done") { inspector = false } } } }
+        .fileImporter(isPresented: $importer, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
+            Task {
+                do {
+                    guard let url = try result.get().first else { return }
+                    let access = url.startAccessingSecurityScopedResource(); defer { if access { url.stopAccessingSecurityScopedResource() } }
+                    let values = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+                    guard values.isRegularFile == true, (values.fileSize ?? Int.max) <= 2 * 1024 * 1024 else { throw ClientError.message("Choose a file up to 2 MB.") }
+                    await w.upload(data: try Data(contentsOf: url), name: url.lastPathComponent)
+                } catch { w.error = error.localizedDescription }
+            }
+        }
+        .onChange(of: photo) { _, item in
+            Task {
+                do {
+                    guard let data = try await item?.loadTransferable(type: Data.self) else { return }
+                    let ext = item?.supportedContentTypes.first?.preferredFilenameExtension ?? "jpg"
+                    await w.upload(data: data, name: "photo." + ext); photo = nil
+                } catch { w.error = error.localizedDescription }
+            }
+        }
+    }
+    private var conversation: some View {
             ScrollViewReader { scroll in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 24) {
@@ -122,35 +102,18 @@ struct ChatView: View {
                 }.scrollDismissesKeyboard(.interactively)
                 .onChange(of: w.messages.count) { _, _ in withAnimation { scroll.scrollTo("bottom", anchor: .bottom) } }
             }
-            composer
-        }
-        .background(Color.warmBackground)
-        .navigationTitle(w.selected?["title"].string ?? "32e4 code").navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItemGroup(placement: .topBarTrailing) {
-            Button { inspector = true } label: { Image(systemName: "folder") }.disabled(w.selected == nil).accessibilityLabel("Files, changes and terminal")
-            Button { w.newChat() } label: { Image(systemName: "square.and.pencil") }.accessibilityLabel("New session")
-        } }
-        .sheet(isPresented: $inspector) { NavigationStack { InspectorView().toolbar { Button("Done") { inspector = false } } } }
-        .fileImporter(isPresented: $importer, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
-            Task {
-                do {
-                    guard let url = try result.get().first else { return }
-                    let access = url.startAccessingSecurityScopedResource(); defer { if access { url.stopAccessingSecurityScopedResource() } }
-                    let values = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
-                    guard values.isRegularFile == true, (values.fileSize ?? Int.max) <= 2 * 1024 * 1024 else { throw ClientError.message("Choose a file up to 2 MB.") }
-                    await w.upload(data: try Data(contentsOf: url), name: url.lastPathComponent)
-                } catch { w.error = error.localizedDescription }
-            }
-        }
-        .onChange(of: photo) { _, item in
-            Task {
-                do {
-                    guard let data = try await item?.loadTransferable(type: Data.self) else { return }
-                    let ext = item?.supportedContentTypes.first?.preferredFilenameExtension ?? "jpg"
-                    await w.upload(data: data, name: "photo." + ext); photo = nil
-                } catch { w.error = error.localizedDescription }
-            }
-        }
+    }
+
+    private func suggestion(_ title: String, icon: String, text: String) -> some View {
+        Button { w.draft = text; promptFocused = true } label: { Label(title, systemImage: icon).font(.system(size: 12)).padding(.horizontal, 12).padding(.vertical, 10).background(Color.primary.opacity(0.025), in: RoundedRectangle(cornerRadius: 9)).overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.primary.opacity(0.09))) }.buttonStyle(.plain).foregroundStyle(.secondary)
+    }
+    private var errorBanner: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "exclamationmark.circle").foregroundStyle(Color.accent32)
+            Text(w.error).font(.system(size: 12)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+            Button("Retry") { w.error = ""; Task { await w.reloadModels(); await w.refresh() } }.font(.system(size: 12, weight: .semibold))
+            Button { w.error = "" } label: { Image(systemName: "xmark").font(.system(size: 11)) }.accessibilityLabel("Dismiss error")
+        }.foregroundStyle(.secondary).padding(14).frame(maxWidth: 750).background(Color.accent32.opacity(0.07), in: RoundedRectangle(cornerRadius: 12)).padding(12)
     }
     private var composer: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -160,16 +123,16 @@ struct ChatView: View {
                     HStack { Image(systemName: "paperclip"); Text(file["name"].string); Button { w.attachments.removeAll { $0["path"].string == file["path"].string } } label: { Image(systemName: "xmark.circle.fill") } }.font(.caption).padding(8).background(.quaternary, in: Capsule())
                 } } }
             }
-            TextField("Message 32e4 code", text: $w.draft, axis: .vertical).lineLimit(1...7).focused($promptFocused).padding(.horizontal, 4)
+            TextField("How can I help you today?", text: $w.draft, axis: .vertical).font(.system(size: 16)).lineLimit(2...7).focused($promptFocused).padding(.horizontal, 4).padding(.top, 4).padding(.bottom, 8).accessibilityIdentifier("messageInput")
             HStack(spacing: 12) {
                 Menu {
                     Button("Upload file", systemImage: "doc.badge.plus") { importer = true }
                     PhotosPicker(selection: $photo, matching: .images) { Label("Photo library", systemImage: "photo") }
-                } label: { Image(systemName: "plus").font(.title3) }.disabled(w.mode != "build" || w.submitting).accessibilityLabel("Attach file or picture")
+                } label: { Image(systemName: "plus").font(.system(size: 17)).frame(width: 29, height: 29).overlay(Circle().stroke(Color.primary.opacity(0.15))) }.disabled(w.mode != "build" || w.submitting).accessibilityLabel("Attach file or picture")
                 Menu {
                     ForEach(w.models) { model in Button(model["name"].string + " · Free") { w.modelID = model.id } }
                     Divider(); Button("Refresh models") { Task { await w.reloadModels() } }
-                } label: { Text((w.models.first { $0.id == w.modelID }?["name"].string ?? "No free model")).font(.caption).lineLimit(1) }
+                } label: { Text((w.models.first { $0.id == w.modelID }?["name"].string ?? (w.modelsLoading ? "Connecting…" : "Select model"))).font(.caption).lineLimit(1) }
                 Menu {
                     Button("Plan — read only") { Task { w.error = ""; await w.changeMode("plan") } }
                     Button("Build — approve changes") { Task { w.error = ""; await w.changeMode("build") } }
@@ -177,7 +140,7 @@ struct ChatView: View {
                         Divider()
                         ForEach(w.projects) { project in Button(project["name"].string) { w.projectID = project.id; Task { await w.reloadModels() } } }
                     }
-                } label: { Text(w.mode.capitalized).font(.caption) }
+                } label: { Text(w.mode.capitalized).font(.system(size: 11, weight: .medium)).padding(.horizontal, 8).padding(.vertical, 5).background(Color.primary.opacity(0.05), in: Capsule()) }
                 Spacer(minLength: 0)
                 if w.busy {
                     Button { Task { await w.action("stop") } } label: { Image(systemName: "stop.fill").padding(9) }.accessibilityLabel("Stop generation")
@@ -186,7 +149,7 @@ struct ChatView: View {
                         .disabled(w.submitting || w.modelID.isEmpty || w.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty).accessibilityLabel("Send message")
                 }
             }
-        }.padding(15).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22)).overlay(RoundedRectangle(cornerRadius: 22).stroke(.quaternary)).padding(.horizontal, 12).padding(.bottom, 8)
+        }.padding(17).background(Color.input32, in: RoundedRectangle(cornerRadius: 22)).overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.primary.opacity(0.11))).padding(.horizontal, 12).padding(.bottom, 8)
     }
 }
 
@@ -194,7 +157,7 @@ struct MessageView: View {
     let message: JSON
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(message["type"].string == "user" ? "You" : "32e4 code").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            if message["type"].string != "user" { BrandMark(size: 25) }
             if !message["text"].string.isEmpty { MarkdownView(text: message["text"].string) }
             ForEach(Array(message["content"].array.enumerated()), id: \.offset) { _, part in
                 if part["type"].string == "text" { MarkdownView(text: part["text"].string) }
